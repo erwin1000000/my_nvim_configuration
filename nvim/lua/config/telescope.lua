@@ -25,3 +25,18 @@ vim.keymap.set("n", "<leader>fb", builtin.buffers, {
 vim.keymap.set("n", "<leader>fh", builtin.help_tags, {
     desc = "Search help",
 })
+
+
+
+vim.keymap.set("n", "<leader>fd", builtin.current_buffer_fuzzy_find, {
+    desc = "Search in current file",
+})
+
+vim.keymap.set("n", "<leader>fD", function()
+    builtin.live_grep({
+        search_dirs = { vim.fn.expand("%:p") },
+        prompt_title = "Grep in current file",
+    })
+end, {
+    desc = "Grep in current file",
+})
