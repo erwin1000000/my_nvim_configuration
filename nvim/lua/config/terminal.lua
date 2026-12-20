@@ -36,6 +36,6 @@ local function toggle()
   end
 end
 
-vim.keymap.set("n", "<leader>tt", toggle, { desc = "Toggle terminal" })
-vim.keymap.set("t", "<C-t>", toggle, { desc = "Toggle terminal" })
---vim.keymap.set("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Terminal normal mode" })
+vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
+vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
+vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]], { desc = "Terminal normal mode" })

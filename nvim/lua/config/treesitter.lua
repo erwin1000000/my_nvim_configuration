@@ -9,6 +9,7 @@ local parsers = {
     "markdown_inline",
     "bash",
     "json",
+    "sql",
 }
 
 require("nvim-treesitter").install(parsers)
