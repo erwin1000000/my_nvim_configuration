@@ -23,6 +23,7 @@ local function open()
     vim.cmd("terminal")
     state.buf = vim.api.nvim_get_current_buf()
     vim.bo[state.buf].bufhidden = "hide"
+    vim.bo[state.buf].buflisted = false
   end
   vim.cmd("startinsert")
 end
@@ -39,3 +40,4 @@ end
 vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
 vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
 vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]], { desc = "Terminal normal mode" })
+

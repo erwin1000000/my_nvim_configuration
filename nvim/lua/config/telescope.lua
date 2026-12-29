@@ -18,6 +18,17 @@ vim.keymap.set("n", "<leader>fg", builtin.live_grep, {
     desc = "Search text in files",
 })
 
+vim.keymap.set("n", "<leader>fv", function()
+    builtin.live_grep({
+        prompt_title = "Grep .venv",
+        search_dirs = { ".venv" },
+        additional_args = { "--no-ignore", "--hidden" },
+        path_display = { "truncate" },
+    })
+end, {
+    desc = "Search text in .venv",
+})
+
 vim.keymap.set("n", "<leader>fb", builtin.buffers, {
     desc = "Find buffers",
 })

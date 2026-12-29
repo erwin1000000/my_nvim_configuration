@@ -12,3 +12,22 @@ map("<leader>cc", themes.pick, "Pick colorscheme")
 map("<leader>h", function()
   vim.diagnostic.enable(not vim.diagnostic.is_enabled())
 end, "Toggle diagnostics")
+
+map("<leader>H", function()
+  local value = vim.go.colorcolumn == "" and "80" or ""
+  vim.go.colorcolumn = value
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    vim.wo[win].colorcolumn = value
+  end
+end, "Toggle flake8 line")
+
+vim.api.nvim_create_autocmd("BufWinEnter", {
+  callback = function()
+    vim.wo.colorcolumn = vim.go.colorcolumn
+  end,
+})
+
+map("<Tab>", "<cmd>BufferLineCycleNext<cr>", "Next buffer")
+map("<S-Tab>", "<cmd>BufferLineCyclePrev<cr>", "Previous buffer")
+
+

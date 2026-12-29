@@ -1,6 +1,6 @@
 local M = {}
 
-local path = vim.fn.stdpath("data") .. "/colorscheme.txt"
+local path = vim.fn.stdpath("state") .. "/colorscheme.txt"
 
 function M.load()
   if vim.fn.filereadable(path) == 0 then
