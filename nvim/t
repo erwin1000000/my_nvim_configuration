@@ -29,6 +29,11 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
   end,
 })
 
+map("<Tab>", "<cmd>BufferLineCycleNext<cr>", "Next buffer")
+map("<S-Tab>", "<cmd>BufferLineCyclePrev<cr>", "Previous buffer")
+
+
+
 ===== lua/config/options.lua =====
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
@@ -123,6 +128,113 @@ end, {
 ===== lua/config/appearance.lua =====
 require("config.themes").setup()
 vim.diagnostic.config({ virtual_text = { source = true } })
+
+===== lua/config/bufferline.lua =====
+local function clean()
+  local bg = vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg
+
+  for _, name in ipairs(vim.fn.getcompletion("BufferLine", "highlight")) do
+    local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+    hl.bg = bg -- change only the background, keep color and underline
+    vim.api.nvim_set_hl(0, name, hl)
+  end
+end
+
+vim.api.nvim_create_autocmd({ "VimEnter", "ColorScheme", "BufEnter" }, {
+  callback = function()
+    vim.defer_fn(clean, 20) -- wait until the bar has been drawn
+  end,
+})
+
+===== lua/config/terminal.lua =====
+local state = { buf = nil, win = nil }
+
+local function float_config()
+  local width = math.floor(vim.o.columns * 0.8)
+  local height = math.floor(vim.o.lines * 0.8)
+  return {
+    relative = "editor",
+    width = width,
+    height = height,
+    col = math.floor((vim.o.columns - width) / 2),
+    row = math.floor((vim.o.lines - height) / 2) - 1,  -- -1 leaves room for the cmdline
+    style = "minimal",
+    border = "rounded",
+  }
+end
+
+local function open()
+  if state.buf and vim.api.nvim_buf_is_valid(state.buf) then
+    state.win = vim.api.nvim_open_win(state.buf, true, float_config())
+  else
+    local scratch = vim.api.nvim_create_buf(false, true)
+    state.win = vim.api.nvim_open_win(scratch, true, float_config())
+    vim.cmd("terminal")
+    state.buf = vim.api.nvim_get_current_buf()
+    vim.bo[state.buf].bufhidden = "hide"
+    vim.bo[state.buf].buflisted = false
+  end
+  vim.cmd("startinsert")
+end
+
+local function toggle()
+  if state.win and vim.api.nvim_win_is_valid(state.win) then
+    vim.api.nvim_win_hide(state.win)
+    state.win = nil
+  else
+    open()
+  end
+end
+
+vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
+vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
+vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]], { desc = "Terminal normal mode" })
+
+
+===== lua/config/lazy.lua =====
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+
+if not vim.uv.fs_stat(lazypath) then
+  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+  local out = vim.fn.system(
+  				{
+					"git",
+					"clone",
+					"--filter=blob:none",
+					"--branch=stable",
+					lazyrepo,
+					lazypath
+				}
+			)
+  if vim.v.shell_error ~= 0 then
+    vim.api.nvim_echo(
+    			{
+      				{ "Failed to clone lazy.nvim:\n", "ErrorMsg" },
+      				{ out, "WarningMsg" },
+      				{ "\nPress any key to exit..." },
+    			},
+			true,
+			{}
+		)
+    vim.fn.getchar()
+    os.exit(1)
+  end
+end
+
+vim.opt.rtp.prepend(vim.opt.rtp, lazypath)
+
+local import_entry = { import = "plugins" }
+local spec_list    = { import_entry }
+local install_opts = { colorscheme = { "habamax" } }
+local checker_opts = { enabled = false }
+
+local lazy_options = {
+  			spec = spec_list,
+  			install = install_opts,
+  			checker = checker_opts,
+		     }
+
+require("lazy").setup(lazy_options)
 
 ===== lua/config/themes/catalog.lua =====
 return {
@@ -492,94 +604,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 })
 
 
-===== lua/config/lazy.lua =====
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-
-if not vim.uv.fs_stat(lazypath) then
-  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
-  local out = vim.fn.system(
-  				{
-					"git",
-					"clone",
-					"--filter=blob:none",
-					"--branch=stable",
-					lazyrepo,
-					lazypath
-				}
-			)
-  if vim.v.shell_error ~= 0 then
-    vim.api.nvim_echo(
-    			{
-      				{ "Failed to clone lazy.nvim:\n", "ErrorMsg" },
-      				{ out, "WarningMsg" },
-      				{ "\nPress any key to exit..." },
-    			},
-			true,
-			{}
-		)
-    vim.fn.getchar()
-    os.exit(1)
-  end
-end
-
-vim.opt.rtp.prepend(vim.opt.rtp, lazypath)
-
-local import_entry = { import = "plugins" }
-local spec_list    = { import_entry }
-local install_opts = { colorscheme = { "habamax" } }
-local checker_opts = { enabled = false }
-
-local lazy_options = {
-  			spec = spec_list,
-  			install = install_opts,
-  			checker = checker_opts,
-		     }
-
-require("lazy").setup(lazy_options)
-
-===== lua/config/terminal.lua =====
-local state = { buf = nil, win = nil }
-
-local function float_config()
-  local width = math.floor(vim.o.columns * 0.8)
-  local height = math.floor(vim.o.lines * 0.8)
-  return {
-    relative = "editor",
-    width = width,
-    height = height,
-    col = math.floor((vim.o.columns - width) / 2),
-    row = math.floor((vim.o.lines - height) / 2) - 1,  -- -1 leaves room for the cmdline
-    style = "minimal",
-    border = "rounded",
-  }
-end
-
-local function open()
-  if state.buf and vim.api.nvim_buf_is_valid(state.buf) then
-    state.win = vim.api.nvim_open_win(state.buf, true, float_config())
-  else
-    local scratch = vim.api.nvim_create_buf(false, true)
-    state.win = vim.api.nvim_open_win(scratch, true, float_config())
-    vim.cmd("terminal")
-    state.buf = vim.api.nvim_get_current_buf()
-    vim.bo[state.buf].bufhidden = "hide"
-  end
-  vim.cmd("startinsert")
-end
-
-local function toggle()
-  if state.win and vim.api.nvim_win_is_valid(state.win) then
-    vim.api.nvim_win_hide(state.win)
-    state.win = nil
-  else
-    open()
-  end
-end
-
-vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
-vim.keymap.set("n", "<leader>t", toggle, { desc = "Toggle terminal" })
-vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]], { desc = "Terminal normal mode" })
-
 ===== lua/config/lint.lua =====
 local lint = require("lint")
 
@@ -605,6 +629,19 @@ vim.api.nvim_create_autocmd("InsertLeave", {
       lint.try_lint("flake8")
     end
   end,
+})
+
+===== lua/config/indent.lua =====
+require("ibl").setup({
+  indent = {
+    char = "│",
+    tab_char = "│",
+  },
+  scope = {
+    enabled = true,
+    show_start = false,
+    show_end = false,
+  },
 })
 
 ===== lua/plugins/colorschemes.lua =====
@@ -691,11 +728,93 @@ return {
   },
 }
 
+===== lua/plugins/indent.lua =====
+return {
+  "lukas-reineke/indent-blankline.nvim",
+  event = { "BufReadPost", "BufNewFile" },
+  config = function()
+    require("config.indent")
+  end,
+}
+
+===== lua/plugins/bufferline.lua =====
+-- "basedpyright.lua" -> "base...ght"
+local function short_name(buf)
+  local name = buf.name:match("^(%.?[^.]+)") or buf.name -- cut the extension
+  local head, tail = 4, 3
+  local len = vim.fn.strchars(name)
+  if len <= head + tail + 3 then
+    return name
+  end
+  return vim.fn.strcharpart(name, 0, head) .. "..." .. vim.fn.strcharpart(name, len - tail)
+end
+
+return {
+  "akinsho/bufferline.nvim",
+  version = "*",
+  dependencies = { "nvim-tree/nvim-web-devicons" },
+  lazy = false,
+  opts = function()
+    local bg     = { attribute = "bg", highlight = "Normal" }
+    local dim    = { attribute = "fg", highlight = "Comment" }
+    local text   = { attribute = "fg", highlight = "Normal" }
+    local accent = { attribute = "fg", highlight = "Function" }
+
+    local highlights = {}
+    local function paint(style, groups)
+      for _, group in ipairs(groups) do
+        highlights[group] = style
+      end
+    end
+
+    -- empty space and separators
+    paint({ fg = bg, bg = bg }, {
+      "fill", "separator", "separator_visible", "offset_separator",
+      "indicator_visible", "tab_separator", "tab_separator_selected",
+    })
+    -- other files
+    paint({ fg = dim, bg = bg }, {
+      "background", "buffer_visible", "duplicate", "duplicate_visible",
+      "modified", "modified_visible", "trunc_marker", "tab",
+    })
+    -- current file
+    paint({ fg = text, bg = bg, sp = accent, bold = true, italic = false }, {
+      "buffer_selected", "duplicate_selected", "tab_selected",
+    })
+    paint({ fg = accent, bg = bg, sp = accent }, {
+      "indicator_selected", "modified_selected", "separator_selected",
+    })
+
+    return {
+      options = {
+        name_formatter = short_name,
+	get_element_icon = function(element)
+		local file = vim.fn.fnamemodify(element.path, ":t")
+		local icon, hl = require("nvim-web-devicons").get_icon(file, element.extension, { default = true })
+		return icon .. " ", hl -- the added " " is the gap
+	end,
+        show_buffer_close_icons = false,
+        show_close_icon = false,
+        separator_style = { "", "" },
+        indicator = { style = "underline" },
+        modified_icon = "●",
+        tab_size = 12,
+        offsets = {
+          { filetype = "NvimTree", text = "" },
+        },
+      },
+      highlights = highlights,
+    }
+  end,
+}
+
 ===== lazy-lock.json =====
 {
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
+  "bufferline.nvim": { "branch": "main", "commit": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3" },
   "catppuccin": { "branch": "main", "commit": "0fc09c2756ba025daca0ade5134665cadd78c5c9" },
   "gruvbox.nvim": { "branch": "main", "commit": "48262cda6a8a921b159c8ec3e21b48ccd870b7b2" },
+  "indent-blankline.nvim": { "branch": "master", "commit": "241f445e6b6e71880a5c535d450e36d9e85c9f61" },
   "kanagawa.nvim": { "branch": "master", "commit": "bb85e4bfc8d89b0e62c8fa53ccdd13d12e2f77b3" },
   "lazy.nvim": { "branch": "main", "commit": "bd97f99410c0297f142a22fed82620876ac78a49" },
   "nightfox.nvim": { "branch": "main", "commit": "4dacd3f0185a2227bdf3b6c0975a8f0bf87cac9a" },
@@ -723,5 +842,6 @@ require("config.nvim-tree")
 require("config.keymaps")
 require("config.basedpyright")
 require("config.terminal")
+require("config.bufferline")
 
 ===== t =====
